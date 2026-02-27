@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trust Reward - Pro Max</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"/>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src='//libtl.com/sdk.js' data-zone='10657165' data-sdk='show_10657165'></script>
+    <style>
+        :root { --primary: #2980B9; --secondary: #2C3E50; --light: #F4F7F6; --surface: #FFFFFF; --success: #27AE60; --danger: #C0392B; --warning: #E67E22; }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Poppins', sans-serif; background-color: var(--light); padding-bottom: 80px; }
+        #auth-screen { position: fixed; top:0; left:0; width:100%; height:100%; background:white; z-index: 10000; display: flex; flex-direction: column; padding: 25px; overflow-y: auto; }
+        .auth-toggle { display: flex; margin-bottom: 20px; background: #eee; border-radius: 12px; }
+        .auth-toggle span { flex: 1; text-align: center; padding: 12px; cursor: pointer; font-weight: bold; border-radius: 12px; }
+        .auth-toggle span.active { background: var(--primary); color: white; }
+        .header { background: var(--primary); color: white; padding: 40px 20px; text-align: center; border-radius: 0 0 30px 30px; }
+        .balance-card { background: white; color: var(--secondary); margin: -30px 20px 20px; padding: 25px; border-radius: 20px; text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        .balance-card h2 { font-size: 32px; color: var(--success); }
+        .container { padding: 15px; }
+        .page { display: none; }
+        .page.active { display: block; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .card { background: var(--surface); padding: 20px; border-radius: 15px; margin-bottom: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .btn { width: 100%; padding: 14px; border: none; border-radius: 12px; cursor: pointer; font-weight: 600; font-family: inherit; margin-top: 10px; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-ad { background: linear-gradient(45deg, #FF512F, #DD2476); color: white; font-size: 18px; }
+        input, select { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 10px; font-family: inherit; }
+        .bottom-nav { position: fixed; bottom: 0; left: 0; width: 100%; background: white; display: flex; padding: 10px 0; box-shadow: 0 -5px 20px rgba(0,0,0,0.1); }
+        .nav-item { text-align: center; color: #bdc3c7; flex: 1; cursor: pointer; font-size: 12px; }
+        .nav-item.active { color: var(--primary); }
+        .rank-item { display: flex; justify-content: space-between; padding: 12px; border-bottom: 1px solid #eee; align-items: center; }
+    </style>
+</head>
+<body>
+
+    <div id="auth-screen">
+        <h2 style="text-align: center; color: var(--primary); margin-top: 20px;">Trust Reward</h2>
+        <div class="auth-toggle">
+            <span id="tab-reg" class="active" onclick="toggleAuth('reg')">Register</span>
+            <span id="tab-login" onclick="toggleAuth('login')">Login</span>
+        </div>
+        <div id="auth-box">
+            <div id="reg-fields">
+                <div id="ref-info-box" style="background: #e8f4fd; padding: 10px; border-radius: 10px; font-size: 13px; color: var(--primary); margin-bottom: 10px; display: none; text-align: center; border: 1px dashed var(--primary);">
+                    Promoted By: <span id="ref-id-val">none</span>
+                </div>
+                <input type="text" id="auth-name" placeholder="Full Name">
+                <input type="number" id="auth-chatid" placeholder="Telegram Chat ID">
+                <input type="email" id="auth-email" placeholder="Email Address">
+                <input type="password" id="auth-pass" placeholder="Password">
+            </div>
+            <div id="login-fields" style="display:none;">
+                <input type="email" id="login-email" placeholder="Email">
+                <input type="password" id="login-pass" placeholder="Password">
+                <p style="text-align: right; font-size: 12px; color: var(--primary); cursor: pointer;" onclick="toggleForget(true)">Forget Password?</p>
+            </div>
+            <div id="forget-box" style="display: none; background: #f9f9f9; padding: 15px; border-radius: 12px; margin-top: 10px;">
+                <p style="font-size: 12px; margin-bottom: 10px;">পাসওয়ার্ড ভুলে গেছেন? আপনার টেলিগ্রাম চ্যাট আইডি দিন:</p>
+                <input type="number" id="forget-chatid" placeholder="Telegram Chat ID">
+                <button class="btn btn-primary" onclick="sendPasswordToTelegram()">Send Info to Telegram</button>
+                <p style="text-align: center; margin-top: 10px; cursor: pointer; font-size: 13px;" onclick="toggleForget(false)">Back to Login</p>
+            </div>
+            <button id="auth-submit-btn" class="btn btn-primary" onclick="handleAuth()">Submit</button>
+        </div>
+    </div>
+
+    <div id="main-app" style="display: none;">
+        <div class="header">
+            <h3>Hello, <span id="user-name-head">...</span></h3>
+            <p>ID: <span id="display-chatid">...</span></p>
+        </div>
+        <div class="balance-card">
+            <p>Main Balance</p>
+            <h2><span id="user-balance">0.00</span> TK</h2>
+        </div>
+
+        <div class="container">
+            <div id="home" class="page active">
+                <div class="card" style="text-align: center;">
+                    <h3>Daily Ads</h3>
+                    <p>Limit: <span id="ad-limit">0/0</span></p>
+                    <button class="btn btn-ad" onclick="triggerAd()">WATCH AD</button>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                    <button onclick="showPage('ranking')" class="btn btn-primary"><i class="fas fa-trophy"></i> Ranking</button>
+                    <button onclick="showPage('invite')" class="btn btn-primary"><i class="fas fa-user-plus"></i> Refer</button>
+                    <button onclick="showPage('history')" class="btn btn-primary"><i class="fas fa-history"></i> History</button>
+                    <button onclick="logout()" class="btn btn-primary" style="background:var(--danger)"><i class="fas fa-sign-out-alt"></i> Logout</button>
+                </div>
+            </div>
+
+            <div id="wallet" class="page">
+                <h3>Withdrawal</h3>
+                <div class="card">
+                    <label style="font-size: 12px;">Select Method:</label>
+                    <select id="w-method" onchange="updateMinLimit()"></select>
+                    <input type="number" id="w-amount" placeholder="Amount">
+                    <input type="text" id="w-acc" placeholder="Account Number">
+                    <p id="min-req-text" style="font-size: 11px; color: var(--warning); margin-bottom: 10px;"></p>
+                    <button class="btn btn-primary" onclick="processWithdraw()">Withdraw Now</button>
+                </div>
+            </div>
+
+            <div id="history" class="page">
+                <h3>History</h3>
+                <div id="history-list"></div>
+            </div>
+
+            <div id="ranking" class="page">
+                <h3>Leaderboard</h3>
+                <div class="card" id="ranking-list" style="padding: 5px;"></div>
+            </div>
+
+            <div id="invite" class="page">
+                <h3>Invite Friends</h3>
+                <div class="card" style="text-align: center;">
+                    <p>বন্ধু ৫০টি অ্যাড দেখলে বোনাস পাবেন!</p>
+                    <div id="ref-link" style="padding:10px; background:#eee; margin:10px 0; font-size:11px; font-weight:bold; word-break: break-all;">---</div>
+                    <button class="btn btn-primary" onclick="copyRef()">Copy Link</button>
+                </div>
+            </div>
+        </div>
+
+        <nav class="bottom-nav">
+            <div class="nav-item active" onclick="showPage('home', this)"><i class="fas fa-home"></i><br>Home</div>
+            <div class="nav-item" onclick="showPage('wallet', this)"><i class="fas fa-wallet"></i><br>Wallet</div>
+            <div class="nav-item" onclick="showPage('history', this)"><i class="fas fa-history"></i><br>History</div>
+        </nav>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyBLq5tYbRBSDESAXiic9mlFsaYMX06VT1o",
+            authDomain: "casg-reword.firebaseapp.com",
+            databaseURL: "https://casg-reword-default-rtdb.firebaseio.com",
+            projectId: "casg-reword",
+            storageBucket: "casg-reword.firebasestorage.app",
+            messagingSenderId: "992788326491",
+            appId: "1:992788326491:web:96312c297506389f25777e"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.database();
+        const BOT_TOKEN = "8263771770:AAHgVc88VZiqijkKbGpXgSZYOOGQ0hqMf04";
+        
+        let currentUserId = localStorage.getItem('tr_chatid');
+        let autoRefId = "none";
+        let withdrawConfigs = [];
+
+        window.onload = () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const tgStart = urlParams.get('start');
+            if (tgStart) {
+                autoRefId = tgStart;
+                document.getElementById('ref-info-box').style.display = 'block';
+                document.getElementById('ref-id-val').innerText = autoRefId;
+            }
+            if(currentUserId) initApp();
+        };
+
+        function toggleAuth(mode) {
+            document.getElementById('reg-fields').style.display = mode === 'reg' ? 'block' : 'none';
+            document.getElementById('login-fields').style.display = mode === 'login' ? 'block' : 'none';
+            document.getElementById('tab-reg').className = mode === 'reg' ? 'active' : '';
+            document.getElementById('tab-login').className = mode === 'login' ? 'active' : '';
+            toggleForget(false);
+        }
+
+        function toggleForget(show) {
+            document.getElementById('forget-box').style.display = show ? 'block' : 'none';
+            document.getElementById('login-fields').style.display = (show || document.getElementById('tab-reg').className === 'active') ? 'none' : 'block';
+            document.getElementById('auth-submit-btn').style.display = show ? 'none' : 'block';
+        }
+
+        async function sendPasswordToTelegram() {
+            const cid = document.getElementById('forget-chatid').value;
+            if(!cid) return alert("Enter Chat ID!");
+            const snap = await db.ref(`users/${cid}`).once('value');
+            if(!snap.exists()) return alert("User not found!");
+            const u = snap.val();
+            const msg = `🔐 Your Login Details:\n\nEmail: ${u.email}\nPassword: ${u.password}`;
+            fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage?chat_id=${cid}&text=${encodeURIComponent(msg)}`);
+            alert("Login info sent to your Telegram!");
+            toggleForget(false);
+        }
+
+        async function handleAuth() {
+            const isReg = document.getElementById('reg-fields').style.display === 'block';
+            if(isReg) {
+                const id = document.getElementById('auth-chatid').value;
+                const name = document.getElementById('auth-name').value;
+                const email = document.getElementById('auth-email').value;
+                const pass = document.getElementById('auth-pass').value;
+                if(!id || !email || !pass) return alert("Fill all fields!");
+                const userSnap = await db.ref(`users/${id}`).once('value');
+                if(userSnap.exists()) return alert("Already exists!");
+                await db.ref(`users/${id}`).set({ id, firstName: name, email, password: pass, balance: 0, totalAds: 0, dailyAds: 0, referredBy: autoRefId, refBonusDone: false });
+                currentUserId = id;
+            } else {
+                const le = document.getElementById('login-email').value;
+                const lp = document.getElementById('login-pass').value;
+                const snap = await db.ref('users').once('value');
+                let f = false; snap.forEach(c => { if(c.val().email === le && c.val().password === lp) { currentUserId = c.val().id; f = true; }});
+                if(!f) return alert("Wrong info!");
+            }
+            localStorage.setItem('tr_chatid', currentUserId);
+            initApp();
+        }
+
+        async function initApp() {
+            document.getElementById('auth-screen').style.display = 'none';
+            document.getElementById('main-app').style.display = 'block';
+
+            db.ref('config').on('value', snap => {
+                const conf = snap.val(); if(!conf) return;
+                window.dailyAdLimit = conf.dailyAdLimit || 10;
+                window.adValue = conf.adValue || 0.5;
+                window.referralBonus = conf.referralBonus || 5;
+                const mSel = document.getElementById('w-method'); mSel.innerHTML = "";
+                withdrawConfigs = conf.withdrawMethods || [];
+                withdrawConfigs.forEach((m, i) => { mSel.innerHTML += `<option value="${i}">${m.name}</option>`; });
+                updateMinLimit();
+            });
+
+            db.ref(`users/${currentUserId}`).on('value', snap => {
+                const u = snap.val(); if(!u) return;
+                document.getElementById('user-name-head').innerText = u.firstName;
+                document.getElementById('display-chatid').innerText = u.id;
+                document.getElementById('user-balance').innerText = (u.balance || 0).toFixed(2);
+                document.getElementById('ad-limit').innerText = `${u.dailyAds || 0}/${window.dailyAdLimit || 0}`;
+                document.getElementById('ref-link').innerText = `https://t.me/Smartfunipa_bot?start=${u.id}`;
+            });
+
+            loadRanking();
+            loadHistory();
+        }
+
+        function updateMinLimit() {
+            const i = document.getElementById('w-method').value;
+            if(withdrawConfigs[i]) document.getElementById('min-req-text').innerText = `Min: ${withdrawConfigs[i].min} TK`;
+        }
+
+        async function triggerAd() {
+            const snap = await db.ref(`users/${currentUserId}`).once('value');
+            if(snap.val().dailyAds >= window.dailyAdLimit) return alert("Limit Reached!");
+            if (typeof show_10657165 === 'function') { show_10657165().then(() => finalizeAd()).catch(() => finalizeAd()); } 
+            else { alert("Loading Ad..."); setTimeout(finalizeAd, 2000); }
+        }
+
+        async function finalizeAd() {
+            const uRef = db.ref(`users/${currentUserId}`);
+            const snap = await uRef.once('value');
+            const u = snap.val();
+            const newTotal = (u.totalAds || 0) + 1;
+            await uRef.update({ balance: firebase.database.ServerValue.increment(parseFloat(window.adValue)), dailyAds: firebase.database.ServerValue.increment(1), totalAds: newTotal });
+            if(newTotal === 50 && u.referredBy !== "none" && !u.refBonusDone) {
+                db.ref(`users/${u.referredBy}/balance`).set(firebase.database.ServerValue.increment(parseFloat(window.referralBonus)));
+                uRef.update({ refBonusDone: true });
+            }
+        }
+
+        async function processWithdraw() {
+            const amt = parseFloat(document.getElementById('w-amount').value);
+            const idx = document.getElementById('w-method').value;
+            const acc = document.getElementById('w-acc').value;
+            const method = withdrawConfigs[idx];
+            if(!amt || !acc) return alert("Fill all!");
+            if(amt < method.min) return alert(`Min ${method.min}`);
+            const uSnap = await db.ref(`users/${currentUserId}`).once('value');
+            if(uSnap.val().balance < amt) return alert("Low balance!");
+            const rid = "WD" + Date.now();
+            
+            // ফিক্সড: আপনার আগের এডমিন প্যানেলের জন্য withdrawals/pending নোডে ডাটা পাঠানো হচ্ছে
+            await db.ref(`withdrawals/pending/${rid}`).set({ id: rid, userId: currentUserId, amount: amt, method: method.name, account: acc, status: 'pending', timestamp: Date.now(), refunded: false });
+            
+            await db.ref(`users/${currentUserId}/balance`).set(firebase.database.ServerValue.increment(-amt));
+            alert("Withdrawal submitted!"); showPage('home');
+        }
+
+        function loadHistory() {
+            const list = document.getElementById('history-list');
+            // সব ধরণের হিস্ট্রি (Pending + Withdrawals) একসাথে দেখানোর জন্য
+            db.ref(`withdrawals`).on('value', snap => {
+                list.innerHTML = "";
+                let found = false;
+                
+                // Pending চেক
+                if(snap.child('pending').exists()){
+                    snap.child('pending').forEach(c => {
+                        const w = c.val();
+                        if(w.userId === currentUserId){
+                            list.innerHTML += `<div class="card" style="border-left:5px solid orange"><b>${w.method}</b> - PENDING<br>${w.amount} TK to ${w.account}</div>`;
+                            found = true;
+                        }
+                    });
+                }
+                
+                // অন্যান্য স্ট্যাটাস চেক
+                snap.forEach(c => {
+                    if(c.key !== 'pending'){
+                        const w = c.val();
+                        if(w.userId === currentUserId){
+                            let col = w.status === 'completed' ? 'green' : 'red';
+                            if(w.status === 'rejected' && w.refunded === false) {
+                                db.ref(`users/${currentUserId}/balance`).set(firebase.database.ServerValue.increment(w.amount));
+                                db.ref(`withdrawals/${w.id}`).update({ refunded: true });
+                            }
+                            list.innerHTML += `<div class="card" style="border-left:5px solid ${col}"><b>${w.method}</b> - ${w.status.toUpperCase()}<br>${w.amount} TK to ${w.account}</div>`;
+                            found = true;
+                        }
+                    }
+                });
+                if(!found) list.innerHTML = "<p style='text-align:center;'>No history</p>";
+            });
+        }
+
+        function loadRanking() {
+            db.ref('users').orderByChild('balance').on('value', snap => {
+                const r = document.getElementById('ranking-list'); r.innerHTML = "";
+                let users = [];
+                snap.forEach(c => { users.push(c.val()); });
+                users.reverse().forEach((x, i) => {
+                    const icon = i === 0 ? "🥇" : (i === 1 ? "🥈" : (i === 2 ? "🥉" : `#${i+1}`));
+                    r.innerHTML += `<div class="rank-item"><span><b>${icon}</b> ${x.firstName}</span><span style="color:var(--success); font-weight:bold;">${(x.balance || 0).toFixed(2)} TK</span></div>`;
+                });
+            });
+        }
+
+        function showPage(p, el) {
+            document.querySelectorAll('.page').forEach(x => x.classList.remove('active'));
+            document.getElementById(p).classList.add('active');
+            if(el) { document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active')); el.classList.add('active'); }
+        }
+        function copyRef() { navigator.clipboard.writeText(document.getElementById('ref-link').innerText); alert("Copied!"); }
+        function logout() { localStorage.removeItem('tr_chatid'); location.reload(); }
+    </script>
+</body>
+</html>
